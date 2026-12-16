@@ -38,15 +38,29 @@ The first VM choice, `Standard_D2as_v5`, was unavailable to the subscription and
 
 John had Microsoft 365 Business Premium with Entra ID P1. The authentication methods page showed usable Microsoft Authenticator and passkey methods.
 
+<details>
+<summary>John’s license and registered sign-in methods</summary>
+
 ![John Smith's Microsoft 365 Business Premium assignment with his sign-in address redacted](screenshots/john-business-premium-license.png)
 
 ![John's registered authentication methods with device details and method identifiers redacted](screenshots/john-mfa-methods-redacted.png)
 
+</details>
+
 Azure CLI verified that `Microsoft.DesktopVirtualization` was registered. In the Entra portal, Windows Cloud Login appeared under **Remote connection configuration** with the authentication protocol initially off.
+
+<details>
+<summary>Windows Cloud Login before SSO setup</summary>
+
+**Remote connection settings**
 
 ![Windows Cloud Login in the Entra remote connection configuration list](screenshots/Screenshot%202026-12-16%20005524.png)
 
+**Authentication protocol initially disabled**
+
 ![Windows Cloud Login authentication protocol set to No before it was enabled](screenshots/Screenshot%202026-12-16%20005619.png)
+
+</details>
 
 After the portal change, a read-only Graph check confirmed `isRemoteDesktopProtocolEnabled = true`. That verified the tenant-side protocol setting. Terraform configured SSO on the host pool. [Configure AVD SSO](https://learn.microsoft.com/en-us/azure/virtual-desktop/configure-single-sign-on)
 
@@ -61,7 +75,12 @@ terraform plan
 
 Security Defaults were still enabled at deployment. With `deploy_conditional_access_policies = false`, the approved plan showed **22 additions, zero changes, and zero deletions**. The two Terraform-managed lab MFA policies were deferred so the AVD deployment could proceed before the tenant migration.
 
+<details>
+<summary>Security Defaults at deployment</summary>
+
 ![Microsoft Entra Security Defaults set to Enabled, with the tenant confirmation banner](screenshots/security-defaults-enabled.png)
+
+</details>
 
 ## Deployment verification
 
@@ -71,13 +90,22 @@ The desktop application group was published to the workspace. The Azure roles **
 
 ### Baseline Windows App sign-in
 
-John signed in through [Windows App](https://windows.cloud.microsoft/), accepted the remote connection prompt for `p21-avd-01`, and opened the desktop. The first two screenshots show the client prompts. PowerShell and the live AVD session record confirmed the result.
+John signed in through [Windows App](https://windows.cloud.microsoft/), accepted the remote connection prompt for `p21-avd-01`, and opened the desktop. The connection prompt identified the host, and PowerShell confirmed the signed-in user.
+
+<details>
+<summary>Windows App sign-in and connection prompts</summary>
+
+**Sign-in prompt**
 
 ![Windows App sign-in prompt with John's sign-in address redacted](screenshots/windows-app-sign-in-redacted.png)
 
+**Connection request for p21-avd-01**
+
 ![Remote desktop consent prompt naming the host p21-avd-01](screenshots/avd-remote-desktop-consent-redacted.png)
 
-Inside the desktop, `whoami` returned `azuread\johnsmith`. Azure independently recorded an active desktop session on the expected host at **06:52 UTC**.
+</details>
+
+Inside the desktop, `whoami` returned `azuread\johnsmith`. The separate Azure session record showed an active session on `p21-avd-01` at **06:52 UTC**.
 
 ![PowerShell inside the AVD desktop showing John's Entra account as the signed-in user](screenshots/Screenshot%202026-12-16%20015836.png)
 
@@ -87,17 +115,33 @@ Inside the desktop, `whoami` returned `azuread\johnsmith`. Azure independently r
 
 Before moving to Conditional Access, a read-only Graph check found Entra ID P1 or P2 coverage for all **22 enabled member accounts**. The portal showed the Business Premium seat assignment workflow. Two emergency accounts each had a direct, directory-wide **Global Administrator** assignment. The role images show the assignments with the account headers removed. Live emergency sign-in and recovery testing were not captured.
 
+<details>
+<summary>License assignment and emergency administrator roles</summary>
+
+**Business Premium assignment workflow**
+
 ![Microsoft 365 admin center showing the Business Premium license assignment workflow](screenshots/Screenshot%202026-12-16%20021742.png)
+
+**Emergency Account 1 — Direct Global Administrator assignment**
 
 ![Directory-wide Global Administrator assignment for the first emergency account](screenshots/emergency-admin-1-role-redacted.png)
 
+**Emergency Account 2 — Direct Global Administrator assignment**
+
 ![Directory-wide Global Administrator assignment for the second emergency account](screenshots/emergency-admin-2-role-redacted.png)
+
+</details>
 
 ### Remove John's directory admin role
 
-John's Global Administrator assignment was removed for the standard-user test. The confirmation prompt captured the action. The follow-up portal view and Graph check verified that he had zero direct or inherited active directory roles. His membership in the AVD access group was verified separately.
+John's Global Administrator assignment was removed for the standard-user test. The portal showed **No directory roles assigned**. A follow-up Graph check confirmed zero active directory roles, including inherited roles. His membership in the AVD access group was verified separately.
+
+<details>
+<summary>Confirmation prompt for removing Global Administrator</summary>
 
 ![Microsoft Entra confirmation prompt for removing John's Global Administrator assignment](screenshots/john-global-admin-removal-confirmation.png)
+
+</details>
 
 ![Microsoft Entra showing no directory roles assigned to John Smith](screenshots/john-no-directory-roles.png)
 
@@ -105,15 +149,31 @@ John's Global Administrator assignment was removed for the standard-user test. T
 
 **Require multifactor authentication for all users** and **Block legacy authentication** started in **Report-only**. The exclusion views show the three selected user exclusions for each policy. Identifying account details are redacted.
 
+<details>
+<summary>Baseline policies and user exclusions</summary>
+
+**Both policies in Report-only**
+
 ![All-users MFA and legacy authentication block policies in Report-only mode](screenshots/baseline-policies-report-only.png)
+
+**All-users MFA exclusions**
 
 ![All-users MFA policy showing three excluded accounts with their details redacted](screenshots/mfa-all-users-exclusions-public.png)
 
+**Legacy authentication exclusions**
+
 ![Legacy authentication block policy showing the exclusions and Report-only setting](screenshots/block-legacy-authentication-exclusions-public.png)
 
-The lab's separate **AVD – Block John Smith Access** policy was drafted with John as the sole included user. The second screenshot records the policy after it was added in **Report-only**.
+</details>
+
+The lab's separate **AVD – Block John Smith Access** policy was drafted with John as the sole included user. The policy list below shows all three policies in **Report-only**.
+
+<details>
+<summary>Draft policy with John as the only included user</summary>
 
 ![Conditional Access policy draft scoped to John as the only included user](screenshots/john-block-policy-scope-redacted.png)
+
+</details>
 
 ![John's AVD block policy listed alongside the two baseline report-only policies](screenshots/john-avd-block-policy-report-only.png)
 
@@ -127,21 +187,40 @@ The simulated AVD sign-in matched the all-users MFA policy and the John-specific
 
 The legacy authentication policy did not match John's modern-authentication client. What If listed **Client app** as the reason.
 
+<details>
+<summary>What If result for legacy authentication</summary>
+
 ![What If results showing the legacy authentication block does not apply because of the client app](screenshots/john-what-if-legacy-auth-not-applied.png)
+
+</details>
 
 ### Both emergency accounts
 
 Under the simulated AVD conditions, none of the three report-only policies matched either emergency account. Both result screens listed **Users and groups**. These results document the simulation. Live recovery was still untested.
 
+<details>
+<summary>What If results for both emergency accounts</summary>
+
+**Emergency Account 1 — No matching policies**
+
 ![What If results for the first emergency account showing all three policies out of scope](screenshots/emergency-admin-1-what-if-no-policies.png)
 
+**Emergency Account 2 — No matching policies**
+
 ![What If results for the second emergency account showing all three policies out of scope](screenshots/emergency-admin-2-what-if-no-policies.png)
+
+</details>
 
 ## Tenant cutover and live block test
 
 Security Defaults were manually disabled in the Microsoft Entra admin center. A subsequent Graph check found four enabled policies for all-user MFA, selected-admin MFA, Azure management MFA, and blocking legacy authentication. The original two report-only templates remained separate. The earlier What If captures do not establish the scope of the enabled copies. [Microsoft's baseline migration guidance](https://learn.microsoft.com/en-us/entra/fundamentals/security-defaults#move-from-security-defaults-to-conditional-access)
 
+<details>
+<summary>Security Defaults after the migration</summary>
+
 ![Entra admin center showing Security Defaults disabled during the Conditional Access migration](screenshots/security-defaults-disabled.png)
+
+</details>
 
 With **AVD – Block John Smith Access** enabled, John authenticated and then received **You don't have access to this**. Graph confirmed the policy was enabled at the time of verification. The screenshot is the evidence for the access denial. No matching Entra sign-in log entry was captured. The block policy later returned to **Report-only**, and no fresh successful sign-in was captured after that change.
 
@@ -151,7 +230,10 @@ With **AVD – Block John Smith Access** enabled, John authenticated and then re
 
 On December 16, 2026, the disconnected lab session was signed out and the session host registration was removed. Terraform destroyed all 22 managed resources. At **10:09 UTC**, Azure confirmed that `rg-p21-avd-eus2` and the `P21-AVD-Users` Entra group were gone, and Terraform state contained zero resources. The estimated infrastructure cost through teardown was **$0.78**. [FinOps closeout](finops.md#teardown-cost-estimate)
 
-The manually managed **AVD – Block John Smith Access** policy was in **Report-only** during teardown. No successful fresh sign-in after restoration was captured before teardown.
+The manually managed **AVD – Block John Smith Access** policy remained in **Report-only** during teardown.
+
+> **Evidence note**  
+> The Terraform apply and destroy counts, seven host health checks, and Azure session record are documented in the lab notes. The repository has no screenshots of those checks.
 
 ## Troubleshooting
 
