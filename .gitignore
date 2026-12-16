@@ -1,0 +1,22 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
+
+# Keep raw lab captures local. Track the reviewed evidence used in the docs.
+/screenshots/*
+!/screenshots/baseline-policies-report-only.png
+!/screenshots/emergency-admin-1-what-if-no-policies.png
+!/screenshots/emergency-admin-2-what-if-no-policies.png
+!/screenshots/john-avd-access-denied-redacted.png
+!/screenshots/john-avd-block-policy-report-only.png
+!/screenshots/john-conditional-access-what-if-report-only.png
+!/screenshots/john-no-directory-roles.png
+!/screenshots/john-what-if-legacy-auth-not-applied.png
+!/screenshots/Screenshot 2026-12-16 015836.png
+!/screenshots/security-defaults-disabled.png
+!/screenshots/security-defaults-enabled.png
