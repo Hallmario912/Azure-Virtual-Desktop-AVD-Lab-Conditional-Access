@@ -1,4 +1,4 @@
-# Project 21 AVD
+# Project 21 AVD & Conditional Access
 
 ![Project 21 Azure Virtual Desktop and Conditional Access lab](project-21-avd-thumbnail.jpg)
 
